@@ -1,4 +1,4 @@
-// Mundo.h: interface for the CMundo class.
+// Mundo.h: interface for the CMundoServidor class.
 //
 //////////////////////////////////////////////////////////////////////
 
@@ -16,12 +16,12 @@
 #include "Raqueta.h"
 #include "DatosMemCompartida.h"
 
-class CMundo  
+class CMundoServidor  
 {
 public:
 	void Init();
-	CMundo();
-	virtual ~CMundo();	
+	CMundoServidor();
+	virtual ~CMundoServidor();	
 	
 	void InitGL();	
 	void OnKeyboardDown(unsigned char key, int x, int y);

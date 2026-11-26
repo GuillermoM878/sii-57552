@@ -1,8 +1,8 @@
-// Mundo.cpp: implementation of the CMundo class.
+// Mundo.cpp: implementation of the CMundoCliente class.
 //
 //////////////////////////////////////////////////////////////////////
 #include <fstream>
-#include "Mundo.h"
+#include "MundoCliente.h"
 #include "glut.h"
 
 #include <stdlib.h>
@@ -20,24 +20,24 @@
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
 
-CMundo::CMundo()
+CMundoCliente::CMundoCliente()
 {
 	Init();
 	
 }
 
-CMundo::~CMundo()
+CMundoCliente::~CMundoCliente()
 {
-<<<<<<< HEAD
 
-  close(fd_logger);
 
-=======
+
+
+
     munmap(pMemCompartida, sizeof(DatosMemCompartida));
->>>>>>> practica3
+
 }
 
-void CMundo::InitGL()
+void CMundoCliente::InitGL()
 {
 	//Habilitamos las luces, la renderizacion y el color de los materiales
 	glEnable(GL_LIGHT0);
@@ -86,7 +86,7 @@ void print(char *mensaje, int x, int y, float r, float g, float b)
 
 	glEnable( GL_DEPTH_TEST );
 }
-void CMundo::OnDraw()
+void CMundoCliente::OnDraw()
 {
 	//Borrado de la pantalla	
    	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -126,7 +126,7 @@ void CMundo::OnDraw()
 	glutSwapBuffers();
 }
 
-void CMundo::OnTimer(int value)
+void CMundoCliente::OnTimer(int value)
 {	
         char cad[200];
 	jugador1.Mueve(0.025f);
@@ -149,8 +149,7 @@ void CMundo::OnTimer(int value)
 		esfera.velocidad.x=2+2*rand()/(float)RAND_MAX;
 		esfera.velocidad.y=2+2*rand()/(float)RAND_MAX;
 		puntos2++;
-		sprintf(cad,"Jugador 2 marca 1 punto, lleva un total de %d puntos.\n",puntos2);
-		write(fd_logger,cad,strlen(cad)+1);
+		
 	}
 
 	if(fondo_dcho.Rebota(esfera))
@@ -160,13 +159,12 @@ void CMundo::OnTimer(int value)
 		esfera.velocidad.x=-2-2*rand()/(float)RAND_MAX;
 		esfera.velocidad.y=-2-2*rand()/(float)RAND_MAX;
 		puntos1++;
-		sprintf(cad,"Jugador 1 marca 1 punto, lleva un total de %d puntos.\n",puntos1);
-		write(fd_logger,cad,strlen(cad)+1);
+		
 	}
 	
 	if(puntos1>=3 || puntos2>=3)
 	{
-		close(fd_logger);
+		
 		exit(0);
 	}
 	
@@ -179,7 +177,7 @@ void CMundo::OnTimer(int value)
 		default: jugador1.velocidad.y = 0; break;
 	}
 }
-void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
+void CMundoCliente::OnKeyboardDown(unsigned char key, int x, int y)
 {
 	switch(key)
 	{
@@ -193,7 +191,7 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 	}
 }
 
-void CMundo::Init()
+void CMundoCliente::Init()
 {
 	Plano p;
 //pared inferior
@@ -224,15 +222,12 @@ void CMundo::Init()
 	jugador2.x1=6;jugador2.y1=-1;
 	jugador2.x2=6;jugador2.y2=1;
 	
-<<<<<<< HEAD
+
 	puntos1=0;
 	puntos2=0;
 
-	fd_logger = open("FIFO", O_WRONLY);
-	if (fd_logger < 0) {
-		perror("No puede abrirse el FIFO");
-	}
-=======
+	
+
 	int fd = open("/tmp/datosBot.txt", O_RDWR | O_CREAT | O_TRUNC, 0666);
 	if (fd < 0) { perror("open"); exit(1); }
 
@@ -245,5 +240,5 @@ void CMundo::Init()
 
 	close(fd);
 	pMemCompartida->accion = 0;
->>>>>>> practica3
+
 }
