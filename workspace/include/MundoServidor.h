@@ -7,6 +7,7 @@
 
 #include <vector>
 #include "Plano.h"
+#include <pthread.h> 
 
 #if _MSC_VER > 1000
 #pragma once
@@ -27,6 +28,7 @@ public:
 	void OnKeyboardDown(unsigned char key, int x, int y);
 	void OnTimer(int value);
 	void OnDraw();	
+	void RecibeComandosJugador();
 
 	Esfera esfera;
 	DatosMemCompartida *pMemCompartida;
@@ -39,6 +41,10 @@ public:
 	int puntos1;
 	int puntos2;
 	int fd_logger; //Describe la tubería hacia el logger
+	
+	int fifo_s2c;
+	int fifo_c2s;
+	pthread_t thid1;
 };
 
 #endif // !defined(AFX_MUNDO_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)

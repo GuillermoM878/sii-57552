@@ -1,7 +1,6 @@
 // Mundo.cpp: implementation of the CMundoCliente class.
 //
 //////////////////////////////////////////////////////////////////////
-#include <fstream>
 #include "MundoCliente.h"
 #include "glut.h"
 
@@ -10,11 +9,10 @@
 #include <string.h>
 #include <math.h>
 #include <fcntl.h>
+#include <unistd.h>
 #include <sys/mman.h>
-#include <unistd.h>
-
-#include <fcntl.h>
-#include <unistd.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
@@ -29,11 +27,9 @@ CMundoCliente::CMundoCliente()
 CMundoCliente::~CMundoCliente()
 {
 
-
-
-
-
-    munmap(pMemCompartida, sizeof(DatosMemCompartida));
+        munmap(pMemCompartida, sizeof(DatosMemCompartida));
+	close(fifo_s2c);
+	close(fifo_c2s);
 
 }
 
@@ -129,66 +125,34 @@ void CMundoCliente::OnDraw()
 void CMundoCliente::OnTimer(int value)
 {	
         char cad[200];
-	jugador1.Mueve(0.025f);
-	jugador2.Mueve(0.025f);
-	esfera.Mueve(0.025f);
-	int i;
-	for(i=0;i<paredes.size();i++)
-	{
-		paredes[i].Rebota(esfera);
-		paredes[i].Rebota(jugador1);
-		paredes[i].Rebota(jugador2);
-	}
 
-	jugador1.Rebota(esfera);
-	jugador2.Rebota(esfera);
-	if(fondo_izq.Rebota(esfera))
-	{
-		esfera.centro.x=0;
-		esfera.centro.y=rand()/(float)RAND_MAX;
-		esfera.velocidad.x=2+2*rand()/(float)RAND_MAX;
-		esfera.velocidad.y=2+2*rand()/(float)RAND_MAX;
-		puntos2++;
-		
-	}
-
-	if(fondo_dcho.Rebota(esfera))
-	{
-		esfera.centro.x=0;
-		esfera.centro.y=rand()/(float)RAND_MAX;
-		esfera.velocidad.x=-2-2*rand()/(float)RAND_MAX;
-		esfera.velocidad.y=-2-2*rand()/(float)RAND_MAX;
-		puntos1++;
-		
-	}
-	
-	if(puntos1>=3 || puntos2>=3)
-	{
-		
+	// Recibir el estado del servidor
+	int n = read(fifo_s2c, cad, sizeof(cad));
+	if (n <= 0) {              // el servidor terminó y cerró la tubería
 		exit(0);
 	}
-	
+	sscanf(cad, "%f %f %f %f %f %f %f %f %f %f %d %d",
+	       &esfera.centro.x, &esfera.centro.y,
+	       &jugador1.x1, &jugador1.y1, &jugador1.x2, &jugador1.y2,
+	       &jugador2.x1, &jugador2.y1, &jugador2.x2, &jugador2.y2,
+	       &puntos1, &puntos2);
+
+	// Datos para el bot
 	pMemCompartida->esfera = esfera;
 	pMemCompartida->raqueta1 = jugador1;
 
+	// Acción del bot: se envía al servidor como si fuera una tecla
 	switch (pMemCompartida->accion) {
 		case 1:  OnKeyboardDown('w', 0, 0); break;
 		case -1: OnKeyboardDown('s', 0, 0); break;
-		default: jugador1.velocidad.y = 0; break;
+		default: OnKeyboardDown('x', 0, 0); break;   // parar
 	}
 }
 void CMundoCliente::OnKeyboardDown(unsigned char key, int x, int y)
 {
-	switch(key)
-	{
-//	case 'a':jugador1.velocidad.x=-1;break;
-//	case 'd':jugador1.velocidad.x=1;break;
-	case 's':jugador1.velocidad.y=-4;break;
-	case 'w':jugador1.velocidad.y=4;break;
-	case 'l':jugador2.velocidad.y=-4;break;
-	case 'o':jugador2.velocidad.y=4;break;
-
-	}
+	char cad[10];
+	sprintf(cad, "%c", key);
+	write(fifo_c2s, cad, strlen(cad) + 1);
 }
 
 void CMundoCliente::Init()
@@ -240,5 +204,12 @@ void CMundoCliente::Init()
 
 	close(fd);
 	pMemCompartida->accion = 0;
+	
+	// Tuberías (el servidor ya debe estar en marcha y haberlas creado)
+	fifo_s2c = open("/tmp/FIFO_S2C", O_RDONLY);
+	if (fifo_s2c < 0) { perror("No puede abrirse FIFO_S2C (¿está el servidor lanzado?)"); exit(1); }
+
+	fifo_c2s = open("/tmp/FIFO_C2S", O_WRONLY);
+	if (fifo_c2s < 0) { perror("No puede abrirse FIFO_C2S"); exit(1); }
 
 }

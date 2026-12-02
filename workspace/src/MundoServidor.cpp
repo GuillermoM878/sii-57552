@@ -1,7 +1,6 @@
 // Mundo.cpp: implementation of the CMundoServidor class.
 //
 //////////////////////////////////////////////////////////////////////
-#include <fstream>
 #include "MundoServidor.h"
 #include "glut.h"
 
@@ -10,11 +9,11 @@
 #include <string.h>
 #include <math.h>
 #include <fcntl.h>
-#include <sys/mman.h>
 #include <unistd.h>
-
-#include <fcntl.h>
-#include <unistd.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <signal.h>
+#include <pthread.h>
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
@@ -29,12 +28,39 @@ CMundoServidor::CMundoServidor()
 CMundoServidor::~CMundoServidor()
 {
 
+        pthread_cancel(thid1);
+	pthread_join(thid1, NULL);
 
-  close(fd_logger);
+	close(fd_logger);
+	close(fifo_s2c);
+	close(fifo_c2s);
+	unlink("/tmp/FIFO_S2C");
+	unlink("/tmp/FIFO_C2S");
 
+}
 
-    
+void* hilo_comandos(void* d)
+{
+	CMundoServidor* p = (CMundoServidor*) d;
+	p->RecibeComandosJugador();
+	return NULL;
+}
 
+void CMundoServidor::RecibeComandosJugador()
+{
+	while (1) {
+		usleep(10);
+		char cad[100];
+		int n = read(fifo_c2s, cad, sizeof(cad));
+		if (n <= 0) break;              // el cliente cerró la tubería
+		unsigned char key;
+		sscanf(cad, "%c", &key);
+		if (key == 'x') jugador1.velocidad.y = 0;
+		if (key == 's') jugador1.velocidad.y = -4;
+		if (key == 'w') jugador1.velocidad.y =  4;
+		if (key == 'l') jugador2.velocidad.y = -4;
+		if (key == 'o') jugador2.velocidad.y =  4;
+	}
 }
 
 void CMundoServidor::InitGL()
@@ -164,13 +190,23 @@ void CMundoServidor::OnTimer(int value)
 		write(fd_logger,cad,strlen(cad)+1);
 	}
 	
+	// Enviar el estado al cliente
+	sprintf(cad, "%f %f %f %f %f %f %f %f %f %f %d %d",
+	        esfera.centro.x, esfera.centro.y,
+	        jugador1.x1, jugador1.y1, jugador1.x2, jugador1.y2,
+	        jugador2.x1, jugador2.y1, jugador2.x2, jugador2.y2,
+	        puntos1, puntos2);
+	write(fifo_s2c, cad, strlen(cad) + 1);
+
 	if(puntos1>=3 || puntos2>=3)
 	{
 		close(fd_logger);
+		close(fifo_s2c);
+		close(fifo_c2s);
+		unlink("/tmp/FIFO_S2C");
+		unlink("/tmp/FIFO_C2S");
 		exit(0);
 	}
-	
-	
 }
 void CMundoServidor::OnKeyboardDown(unsigned char key, int x, int y)
 {
@@ -225,7 +261,15 @@ void CMundoServidor::Init()
 	if (fd_logger < 0) {
 		perror("No puede abrirse el FIFO");
 	}
+        
+        signal(SIGPIPE, SIG_IGN);                      // no morir si el cliente se cierra
 
+	mkfifo("/tmp/FIFO_S2C", 0600);
+	mkfifo("/tmp/FIFO_C2S", 0600);
+	fifo_s2c = open("/tmp/FIFO_S2C", O_WRONLY);    // espera a que el cliente abra
+	fifo_c2s = open("/tmp/FIFO_C2S", O_RDONLY);    // espera a que el cliente abra
+
+	pthread_create(&thid1, NULL, hilo_comandos, this);
 	
 
 }

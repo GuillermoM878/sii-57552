@@ -38,7 +38,8 @@ public:
 
 	int puntos1;
 	int puntos2;
-	int fd_logger; //Describe la tubería hacia el logger
+	int fifo_s2c;   // coordenadas: el cliente lee
+	int fifo_c2s;   // teclas: el cliente escribe
 };
 
 #endif // !defined(AFX_MUNDO_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)
